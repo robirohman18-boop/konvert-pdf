@@ -409,6 +409,7 @@
     if(!window.ExcelJS){ alert("Pustaka ExcelJS belum termuat. Periksa koneksi internet lalu muat ulang halaman."); return; }
     recalc();
     var wb=new ExcelJS.Workbook();
+    wb.calcProperties={fullCalcOnLoad:true};
     var ws=wb.addWorksheet("Penawaran",{views:[{state:"frozen",ySplit:9}],pageSetup:{orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
     var widths=[5,11,9,16,50,8,9,15,17,8,9,15,17,16,34];
     widths.forEach(function(w,i){ws.getColumn(i+1).width=w});
@@ -455,7 +456,7 @@
         if(p) c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};
         return c;
       }
-      cell(1,calc.no[i],{horizontal:"center"});
+      cell(1,i===0?1:{formula:"A"+(rr-1)+"+1",result:calc.no[i]},{horizontal:"center"});
       cell(2,npsn,{horizontal:"center"});
       cell(3,r.kk||"",{horizontal:"left"});
       cell(4,p?"":(r.kr||""),{horizontal:"left"});
