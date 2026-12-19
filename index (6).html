@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impor PDF ke Excel BOSP Reguler</title>
+<style>
+  :root{
+    --bg:#eef1f3; --panel:#ffffff; --ink:#1c2630; --muted:#5d6b78; --line:#cfd6dc;
+    --accent:#0f5c78; --accent-ink:#ffffff; --parent:#d9dde1; --warn:#8a5a00; --warn-bg:#fff4d6; --ok:#1d6b3a; --ok-bg:#e3f4e8; --bad:#a3262a; --bad-bg:#fde8e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:var(--accent);color:var(--accent-ink);padding:18px 24px}
+  header h1{margin:0;font-size:20px;font-weight:600}
+  header p{margin:4px 0 0;opacity:.85}
+  main{max-width:1400px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+  section h2{margin:0 0 12px;font-size:15px;font-weight:600}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .drop{margin-top:14px;border:2px dashed var(--line);border-radius:6px;padding:22px;text-align:center;color:var(--muted);cursor:pointer;transition:background .15s,border-color .15s}
+  .drop.over{background:#e6f1f5;border-color:var(--accent)}
+  .drop b{color:var(--ink)}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink)}
+  .check input{margin:0}
+  button{font:inherit;padding:7px 14px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#f3f5f6}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.primary:hover{background:#0b4a61}
+  button.danger{color:var(--bad)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .spacer{flex:1}
+  .sum{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:12px;font-variant-numeric:tabular-nums}
+  .sum div span{display:block;font-size:12px;color:var(--muted)}
+  .sum div b{font-size:16px}
+  .log{display:grid;gap:8px;margin-top:14px}
+  .msg{padding:8px 10px;border-radius:4px;font-size:13px;border:1px solid transparent}
+  .msg.ok{background:var(--ok-bg);color:var(--ok);border-color:#b9e0c5}
+  .msg.warn{background:var(--warn-bg);color:var(--warn);border-color:#ecd48f}
+  .msg.bad{background:var(--bad-bg);color:var(--bad);border-color:#f0bcbc}
+  .msg details{margin-top:4px;color:var(--ink)}
+  .msg pre{margin:4px 0 0;white-space:pre-wrap;font:12px/1.4 Consolas,monospace;max-height:160px;overflow:auto}
+  .wrap{overflow:auto;border:1px solid var(--line);border-radius:4px;max-height:70vh}
+  table{border-collapse:collapse;width:100%;min-width:1180px;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:0;vertical-align:middle}
+  th{background:#f3f5f6;font-weight:600;padding:6px 6px;text-align:center;position:sticky;top:0;z-index:1}
+  td.no,td.tp,td.jml{padding:4px 6px;text-align:center;white-space:nowrap}
+  td.jml{text-align:right;font-variant-numeric:tabular-nums}
+  td input,td select{border:0;border-radius:0;background:transparent;padding:6px;width:100%;font-size:12.5px}
+  td input:focus,td select:focus{background:#eef6f9;outline:2px solid var(--accent);outline-offset:-2px}
+  td input.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.par td{background:var(--parent);font-weight:600}
+  tr.par td input{font-weight:600}
+  td.act{white-space:nowrap;text-align:center;padding:2px 4px}
+  td.act button{padding:2px 7px;border:0;background:transparent}
+  td.act button:hover{background:#e3e7ea}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  details.raw summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details.raw textarea{width:100%;height:200px;margin-top:8px;font:12px/1.4 Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:8px}
+  .note{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Impor PDF ke Excel BOSP Reguler</h1>
+  <p>Baca PDF nota atau PO, periksa hasilnya di tabel, lalu unduh Excel dengan format Rencana Penggunaan Dana.</p>
+</header>
+
+<main>
+  <section>
+    <h2>1. Data sekolah dan judul laporan</h2>
+    <div class="grid">
+      <div><label for="judul">Judul laporan</label><input type="text" id="judul" value="RENCANA PENGGUNAAN DANA BOSP REGULER TRIWULAN 4 PENCAIRAN KE-1"></div>
+      <div><label for="tahun">Tahun anggaran</label><input type="text" id="tahun" value="2026"></div>
+      <div><label for="sekolah">Nama sekolah</label><input type="text" id="sekolah" value="SD NEGERI CIBUNTU 01"></div>
+      <div><label for="kec">Kecamatan</label><input type="text" id="kec" value="CIBITUNG"></div>
+      <div><label for="npsn">NPSN (kolom NPSN pada tabel)</label><input type="text" id="npsn" value="20218917"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Impor PDF</h2>
+    <p class="note">Setiap PDF menjadi satu kegiatan: satu baris induk (abu-abu) dan baris rincian di bawahnya. Isi kode dan uraian kegiatan sebelum memilih PDF.</p>
+    <div class="grid">
+      <div><label for="pKk">Kode komponen induk</label><input type="text" id="pKk" value="03.05."></div>
+      <div><label for="pUr">Uraian kegiatan induk</label><input type="text" id="pUr" value="Penyelenggaraan UKS, penyediaan alat peralatan UKS dan bahan/obat-obatan penunjang kesehatan sekolah"></div>
+      <div><label for="rKk">Kode komponen rincian</label><input type="text" id="rKk" value="03.05.02."></div>
+      <div><label for="rKr">Kode rekening rincian</label><input type="text" id="rKr" value="5.1.02.01.01.0037"></div>
+      <div><label for="pCara">Cara pembayaran</label>
+        <select id="pCara"><option>Non Tunai</option><option>Tunai</option></select></div>
+      <div><label for="pPre">Awalan penerima (nomor PO ditambahkan otomatis)</label><input type="text" id="pPre" value="SDN Cibuntu 01"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="gabung" checked> Gabungkan baris lanjutan ke uraian sebelumnya (untuk nama barang yang terpotong ke baris baru)</label>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih file PDF">
+      <b>Tarik file PDF ke sini</b> atau klik untuk memilih (boleh lebih dari satu)
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <details class="raw" style="margin-top:12px">
+      <summary>Teks mentah dari PDF terakhir</summary>
+      <textarea id="raw" readonly placeholder="Teks hasil baca PDF akan muncul di sini. Berguna untuk memeriksa baris yang tidak terbaca."></textarea>
+    </details>
+  </section>
+
+  <section>
+    <h2>3. Periksa dan sunting tabel</h2>
+    <div class="sum">
+      <div><span>Non Tunai</span><b id="sNon">0,00</b></div>
+      <div><span>Tunai</span><b id="sTun">0,00</b></div>
+      <div><span>Total</span><b id="sTot">0,00</b></div>
+    </div>
+    <div class="bar">
+      <button id="addP">Tambah induk</button>
+      <button id="addR">Tambah rincian</button>
+      <span class="spacer"></span>
+      <button id="reset" class="danger">Kosongkan tabel</button>
+      <button id="export" class="primary">Unduh Excel (.xlsx)</button>
+    </div>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr><th style="width:42px">No</th><th style="width:70px">Jenis</th><th style="width:90px">Kode komp.</th><th style="width:130px">Kode rekening</th><th>Uraian</th><th style="width:70px">Vol</th><th style="width:80px">Satuan</th><th style="width:110px">Harga satuan</th><th style="width:120px">Jumlah</th><th style="width:100px">Cara bayar</th><th style="width:210px">Penerima</th><th style="width:88px">Aksi</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty">Belum ada data. Pilih PDF di langkah 2 atau tambahkan baris secara manual.</div>
+    </div>
+    <p class="note" style="margin-top:10px">Kolom Realisasi Belanja di Excel otomatis sama dengan Sisa Pagu Anggaran. Jumlah induk dihitung dari rincian di bawahnya. Semua sel di tabel bisa disunting.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){return document.querySelector(s)};
+  var rows = [];            // {t:'P'|'R', kk, kr, ur, vol, sat, hrg, cara, pen}
+  var calc = {j:[], no:[], non:0, tun:0};
+
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  /* ---------- angka ---------- */
+  function round2(x){return Math.round((x+Number.EPSILON)*100)/100}
+  function fmt(n){return (n||0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function toNum(s){
+    s = String(s).replace(/Rp\.?/ig,"").replace(/\s/g,"");
+    if(!s) return NaN;
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g,"").replace(",","."));
+    if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return parseFloat(s.replace(/,/g,""));
+    if(/^\d+,\d+$/.test(s)) return parseFloat(s.replace(",","."));
+    if(/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+    return NaN;
+  }
+  function showNum(n){return String(n==null?"":n).replace(".",",")}
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+
+  /* ---------- baca PDF ---------- */
+  async function readPdfLines(file){
+    var buf = await file.arrayBuffer();
+    var pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    var lines = [];
+    for(var p=1;p<=pdf.numPages;p++){
+      var page = await pdf.getPage(p);
+      var tc = await page.getTextContent();
+      var its = tc.items.filter(function(i){return i.str && i.str.trim()!==""}).map(function(i){
+        return {s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0};
+      });
+      its.sort(function(a,b){return b.y-a.y || a.x-b.x});
+      var groups = [];
+      its.forEach(function(it){
+        var g = groups[groups.length-1];
+        if(g && Math.abs(g.y-it.y)<=3) g.items.push(it); else groups.push({y:it.y,items:[it]});
+      });
+      groups.forEach(function(g){
+        g.items.sort(function(a,b){return a.x-b.x});
+        var txt="", prev=null;
+        g.items.forEach(function(it){
+          if(prev){
+            var gap = it.x-(prev.x+prev.w);
+            if(!/\s$/.test(txt) && !/^\s/.test(it.s) && gap>1) txt+=" ";
+          }
+          txt+=it.s; prev=it;
+        });
+        txt = txt.replace(/\s+/g," ").trim();
+        if(txt) lines.push(txt);
+      });
+    }
+    return lines;
+  }
+
+  /* ---------- parser baris barang ---------- */
+  function isWord(t){return /^[A-Za-z][A-Za-z.\/()-]*$/.test(t)}
+  function isNumTok(t){return /^(Rp\.?)?\d[\d.,]*$/i.test(t)}
+  function parseLine(line){
+    var tk = line.split(/\s+/).filter(function(t){return t && !/^rp\.?$/i.test(t)});
+    var nums=[];
+    tk.forEach(function(t,i){ if(isNumTok(t)){var v=toNum(t); if(!isNaN(v)) nums.push({i:i,v:v});} });
+    for(var a=nums.length-3;a>=0;a--){
+      var n1=nums[a],n2=nums[a+1],n3=nums[a+2];
+      if(n1.v>0 && n2.v>0 && n3.v>0 && Math.abs(n1.v*n2.v-n3.v)<=Math.max(1,n3.v*0.001)){
+        var vol,hrg,sat="";
+        var between=tk.slice(n1.i+1,n2.i), after=tk.slice(n2.i+1,n3.i);
+        if(between.length && between.every(isWord)){vol=n1.v;hrg=n2.v;sat=between.join(" ");}
+        else if(after.length && after.every(isWord)){vol=n2.v;hrg=n1.v;sat=after.join(" ");}
+        else {vol=Math.min(n1.v,n2.v);hrg=Math.max(n1.v,n2.v);}
+        var name=tk.slice(0,n1.i);
+        if(name.length>1 && /^\d{1,3}\.?$/.test(name[0])) name=name.slice(1);
+        var ur=name.join(" ").trim();
+        if(!/[A-Za-z]/.test(ur)) return null;
+        return {ur:ur,vol:vol,sat:sat,hrg:hrg,total:n3.v};
+      }
+    }
+    return null;
+  }
+  var SKIP = /(^|\s)(no\.?|nama barang|uraian|harga|jumlah|total|subtotal|sub total|ongkir|ongkos|pajak|ppn|halaman|tanggal|alamat|penyedia|pembeli|hormat|terbilang|catatan|npwp|telepon|email)(\s|:|$)/i;
+
+  function findPO(lines){
+    var all = lines.join(" ");
+    var m = all.match(/\bPO-\d{4}-\d+-\d+\b/i) || all.match(/\bPO[-\/ ]?\d[\w\/-]{4,}/i);
+    return m ? m[0].replace(/\s+/g,"") : "";
+  }
+  function findPdfTotal(lines){
+    var best = 0;
+    lines.forEach(function(l){
+      if(!/total|jumlah/i.test(l)) return;
+      var tk = l.split(/\s+/), last=NaN;
+      tk.forEach(function(t){ if(isNumTok(t)){var v=toNum(t); if(!isNaN(v)) last=v;} });
+      if(!isNaN(last) && last>best) best=last;
+    });
+    return best;
+  }
+
+  /* ---------- impor ---------- */
+  function addLog(cls, html){
+    var d=document.createElement("div"); d.className="msg "+cls; d.innerHTML=html;
+    $("#log").prepend(d);
+  }
+  async function importFile(file){
+    var lines;
+    try{ lines = await readPdfLines(file); }
+    catch(e){ addLog("bad","<b>"+esc(file.name)+"</b>: PDF tidak bisa dibaca ("+esc(e.message||e)+")."); return; }
+    $("#raw").value = lines.join("\n");
+    if(!lines.length){
+      addLog("bad","<b>"+esc(file.name)+"</b>: tidak ada teks di PDF ini. Kemungkinan PDF hasil scan atau foto, dan aplikasi ini belum bisa membaca gambar (OCR). Gunakan PDF asli dari SIPLah atau sistem lain, atau ketik datanya manual.");
+      return;
+    }
+    var gabung = $("#gabung").checked, items=[], prevParsed=false, unread=[];
+    lines.forEach(function(l){
+      var it = parseLine(l);
+      if(it){ items.push(it); prevParsed=true; return; }
+      if(gabung && prevParsed && items.length && !SKIP.test(l) && !l.split(/\s+/).some(isNumTok) && l.length<90){
+        items[items.length-1].ur += " "+l;
+        return;
+      }
+      if(l.split(/\s+/).filter(isNumTok).length>=2 && !SKIP.test(l)) unread.push(l);
+      prevParsed=false;
+    });
+    if(!items.length){
+      addLog("bad","<b>"+esc(file.name)+"</b>: tidak ada baris barang yang cocok (uraian, volume, harga, jumlah). Lihat teks mentah di bawah. Jika tata letaknya berbeda, kirim contoh teks itu agar aturan bacanya disesuaikan.");
+      return;
+    }
+    var po = findPO(lines) || "";
+    var pre = $("#pPre").value.trim();
+    var pen = (pre+" "+po).trim();
+    var cara = $("#pCara").value;
+    var pUr = $("#pUr").value.trim();
+    if(pUr || $("#pKk").value.trim()){
+      rows.push({t:"P",kk:$("#pKk").value.trim(),kr:"",ur:pUr,vol:"",sat:"",hrg:"",cara:"",pen:""});
+    }
+    items.forEach(function(it){
+      rows.push({t:"R",kk:$("#rKk").value.trim(),kr:$("#rKr").value.trim(),ur:it.ur,vol:it.vol,sat:it.sat,hrg:it.hrg,cara:cara,pen:cara==="Non Tunai"?pen:""});
+    });
+    var sum = round2(items.reduce(function(a,b){return a+round2(b.vol*b.hrg)},0));
+    var pdfTotal = findPdfTotal(lines);
+    var info = items.length+" barang terbaca, jumlah Rp "+fmt(sum)+(po?", nomor PO "+esc(po):", nomor PO tidak ditemukan (isi kolom Penerima manual)");
+    var cls="ok", extra="";
+    if(pdfTotal>0){
+      var diff = round2(pdfTotal-sum);
+      if(Math.abs(diff)<=1) info += ". Total di PDF sama: Rp "+fmt(pdfTotal);
+      else { cls="warn"; info += ". Total terbesar di PDF Rp "+fmt(pdfTotal)+", selisih Rp "+fmt(diff)+" (bisa karena ongkir, pajak, atau ada barang yang tidak terbaca)"; }
+    }
+    if(unread.length){
+      cls="warn";
+      extra = "<details><summary>"+unread.length+" baris berisi angka tidak terbaca sebagai barang</summary><pre>"+esc(unread.slice(0,15).join("\n"))+"</pre></details>";
+    }
+    addLog(cls,"<b>"+esc(file.name)+"</b>: "+info+"."+extra);
+    render(); save();
+  }
+  async function importFiles(fl){
+    for(var i=0;i<fl.length;i++){
+      if(/pdf$/i.test(fl[i].name) || fl[i].type==="application/pdf") await importFile(fl[i]);
+    }
+  }
+
+  /* ---------- hitung ---------- */
+  function recalc(){
+    var j=[],no=[],non=0,tun=0,i;
+    for(i=0;i<rows.length;i++){
+      no[i]=i+1;
+      j[i]= rows[i].t==="R" ? round2((parseFloat(rows[i].vol)||0)*(parseFloat(rows[i].hrg)||0)) : 0;
+    }
+    for(i=0;i<rows.length;i++){
+      if(rows[i].t==="P"){
+        var s=0,k=i+1;
+        while(k<rows.length && rows[k].t==="R"){s+=j[k];k++}
+        j[i]=round2(s);
+      } else {
+        if(rows[i].cara==="Tunai") tun+=j[i]; else non+=j[i];
+      }
+    }
+    calc={j:j,no:no,non:round2(non),tun:round2(tun)};
+  }
+  function refresh(){
+    recalc();
+    var trs=$("#tbody").children;
+    for(var i=0;i<trs.length;i++){
+      trs[i].querySelector(".no").textContent=calc.no[i];
+      trs[i].querySelector(".jml").textContent=fmt(calc.j[i]);
+    }
+    $("#sNon").textContent=fmt(calc.non);
+    $("#sTun").textContent=fmt(calc.tun);
+    $("#sTot").textContent=fmt(calc.non+calc.tun);
+    $("#empty").style.display = rows.length?"none":"block";
+  }
+
+  /* ---------- tabel ---------- */
+  function inp(i,f,v,cls){return '<input type="text" class="'+(cls||"")+'" data-i="'+i+'" data-f="'+f+'" value="'+esc(v)+'">'}
+  function render(){
+    var tb=$("#tbody"); tb.innerHTML="";
+    rows.forEach(function(r,i){
+      var tr=document.createElement("tr"); tr.className = r.t==="P"?"par":"";
+      var p = r.t==="P";
+      tr.innerHTML =
+        '<td class="no"></td>'+
+        '<td class="tp">'+(p?"Induk":"Rincian")+'</td>'+
+        '<td>'+inp(i,"kk",r.kk)+'</td>'+
+        '<td>'+(p?"":inp(i,"kr",r.kr))+'</td>'+
+        '<td>'+inp(i,"ur",r.ur)+'</td>'+
+        '<td>'+(p?"":inp(i,"vol",showNum(r.vol),"num"))+'</td>'+
+        '<td>'+(p?"":inp(i,"sat",r.sat))+'</td>'+
+        '<td>'+(p?"":inp(i,"hrg",showNum(r.hrg),"num"))+'</td>'+
+        '<td class="jml"></td>'+
+        '<td>'+(p?"":'<select data-i="'+i+'" data-f="cara"><option'+(r.cara==="Non Tunai"?" selected":"")+'>Non Tunai</option><option'+(r.cara==="Tunai"?" selected":"")+'>Tunai</option></select>')+'</td>'+
+        '<td>'+(p?"":inp(i,"pen",r.pen))+'</td>'+
+        '<td class="act"><button data-a="up" data-i="'+i+'" title="Naik" aria-label="Pindah ke atas">&#9650;</button><button data-a="dn" data-i="'+i+'" title="Turun" aria-label="Pindah ke bawah">&#9660;</button><button data-a="del" data-i="'+i+'" title="Hapus" aria-label="Hapus baris">&#10005;</button></td>';
+      tb.appendChild(tr);
+    });
+    refresh();
+  }
+  $("#tbody").addEventListener("input",function(e){
+    var el=e.target, i=el.dataset.i, f=el.dataset.f; if(i==null||!f) return;
+    var v=el.value;
+    if(f==="vol"||f==="hrg"){ var n=toNum(v); rows[i][f]=isNaN(n)?0:n; }
+    else rows[i][f]=v;
+    if(f==="cara" && v==="Tunai" && /PO-/i.test(rows[i].pen||"")){ /* penerima tunai diisi manual */ }
+    refresh(); save();
+  });
+  $("#tbody").addEventListener("change",function(e){
+    var el=e.target; if(el.tagName==="SELECT"){ rows[el.dataset.i].cara=el.value; refresh(); save(); }
+  });
+  $("#tbody").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    var i=+b.dataset.i, a=b.dataset.a;
+    if(a==="del") rows.splice(i,1);
+    else if(a==="up" && i>0){ var t=rows[i];rows[i]=rows[i-1];rows[i-1]=t; }
+    else if(a==="dn" && i<rows.length-1){ var t2=rows[i];rows[i]=rows[i+1];rows[i+1]=t2; }
+    render(); save();
+  });
+  $("#addP").onclick=function(){rows.push({t:"P",kk:"",kr:"",ur:"",vol:"",sat:"",hrg:"",cara:"",pen:""});render();save()};
+  $("#addR").onclick=function(){rows.push({t:"R",kk:$("#rKk").value.trim(),kr:$("#rKr").value.trim(),ur:"",vol:1,sat:"",hrg:0,cara:$("#pCara").value,pen:""});render();save()};
+  $("#reset").onclick=function(){ if(rows.length && !confirm("Kosongkan seluruh tabel?")) return; rows=[]; render(); save(); };
+
+  /* ---------- drop zone ---------- */
+  var drop=$("#drop"), file=$("#file");
+  drop.onclick=function(){file.click()};
+  drop.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click();} };
+  file.onchange=function(){ importFiles(file.files).then(function(){file.value=""}); };
+  ["dragenter","dragover"].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add("over")})});
+  ["dragleave","drop"].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove("over")})});
+  drop.addEventListener("drop",function(e){ importFiles(e.dataTransfer.files); });
+
+  /* ---------- simpan draf di browser ---------- */
+  var FIELDS=["judul","tahun","sekolah","kec","npsn","pKk","pUr","rKk","rKr","pCara","pPre"];
+  function save(){
+    try{
+      var o={rows:rows}; FIELDS.forEach(function(f){o[f]=$("#"+f).value});
+      localStorage.setItem("bosp_draft",JSON.stringify(o));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      var o=JSON.parse(localStorage.getItem("bosp_draft")||"null"); if(!o) return;
+      FIELDS.forEach(function(f){ if(o[f]!=null) $("#"+f).value=o[f]; });
+      if(Array.isArray(o.rows)) rows=o.rows;
+    }catch(e){}
+  }
+  FIELDS.forEach(function(f){ $("#"+f).addEventListener("input",save); });
+
+  /* ---------- ekspor Excel ---------- */
+  async function exportXlsx(){
+    if(!rows.length){ alert("Tabel masih kosong."); return; }
+    if(!window.ExcelJS){ alert("Pustaka ExcelJS belum termuat. Periksa koneksi internet lalu muat ulang halaman."); return; }
+    recalc();
+    var wb=new ExcelJS.Workbook();
+    var ws=wb.addWorksheet("Penawaran",{views:[{state:"frozen",ySplit:9}],pageSetup:{orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    var widths=[5,11,9,16,50,8,9,15,17,8,9,15,17,16,34];
+    widths.forEach(function(w,i){ws.getColumn(i+1).width=w});
+    var F8={name:"Tahoma",size:8}, F8B={name:"Tahoma",size:8,bold:true};
+    var thin={style:"thin",color:{argb:"FF000000"}};
+    var BOX={top:thin,left:thin,bottom:thin,right:thin};
+    var NUM="#,##0.00";
+
+    function put(addr,val,font,align){
+      var c=ws.getCell(addr); c.value=val; c.font=font||F8;
+      if(align) c.alignment=align; return c;
+    }
+    put("A1",$("#judul").value,{name:"Tahoma",size:9,bold:true});
+    put("A2","TAHUN ANGGARAN "+$("#tahun").value,{name:"Tahoma",size:9,bold:true});
+    put("A4","NAMA SEKOLAH",F8); put("C4",": ",F8); put("D4",$("#sekolah").value,F8B);
+    put("A5","KECAMATAN",F8);    put("C5",": ",F8); put("D5",$("#kec").value,F8B);
+    ws.getCell("C4").value=":"; ws.getCell("C5").value=":";
+
+    // header tabel
+    ws.mergeCells("A7:A8");ws.mergeCells("B7:B8");ws.mergeCells("C7:C8");ws.mergeCells("D7:D8");ws.mergeCells("E7:E8");
+    ws.mergeCells("F7:I7");ws.mergeCells("J7:M7");ws.mergeCells("N7:N8");ws.mergeCells("O7:O8");
+    var ctr={horizontal:"center",vertical:"middle",wrapText:true};
+    put("A7","No",F8,ctr);put("B7","NPSN",F8,ctr);put("C7","Kode Komp",F8,ctr);put("D7","Kode Rekening",F8,ctr);put("E7","Uraian",F8,ctr);
+    put("F7","SISA PAGU ANGGARAN",F8B,ctr);put("J7","REALISASI BELANJA",F8B,ctr);
+    ["Vol","Satuan","Harga Satuan","Jumlah"].forEach(function(t,k){ put(String.fromCharCode(70+k)+"8",t,F8,ctr); put(String.fromCharCode(74+k)+"8",t,F8,ctr); });
+    put("N7","Cara Pembayaran",F8,ctr);put("O7","Penerima",F8,ctr);
+    for(var c=1;c<=15;c++){
+      [7,8].forEach(function(r){ ws.getRow(r).getCell(c).border=BOX; });
+      var n=ws.getRow(9).getCell(c);
+      n.value=c; n.font={name:"Tahoma",size:6,color:{argb:"FFFFFFFF"}};
+      n.alignment={horizontal:"center",vertical:"middle"};
+      n.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF595959"}};
+      n.border=BOX;
+    }
+    ws.getRow(9).height=10;
+
+    // data
+    var first=10, last=first+rows.length-1, npsn=$("#npsn").value.trim();
+    rows.forEach(function(r,i){
+      var rr=first+i, row=ws.getRow(rr), p=r.t==="P", jml=calc.j[i];
+      function cell(col,val,opt){
+        var c=row.getCell(col); c.value=val; c.font=p?F8B:F8; c.border=BOX;
+        c.alignment=Object.assign({vertical:"middle",wrapText:true},opt||{});
+        if(p) c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};
+        return c;
+      }
+      cell(1,calc.no[i],{horizontal:"center"});
+      cell(2,npsn,{horizontal:"center"});
+      cell(3,r.kk||"",{horizontal:"left"});
+      cell(4,p?"":(r.kr||""),{horizontal:"left"});
+      cell(5,r.ur||"",{horizontal:"left"});
+      if(p){
+        var cnt=0,k=i+1; while(k<rows.length && rows[k].t==="R"){cnt++;k++}
+        var sumF = cnt? {formula:"SUM(I"+(rr+1)+":I"+(rr+cnt)+")",result:jml} : 0;
+        [6,7,8,10,11,12,14,15].forEach(function(cc){cell(cc,"")});
+        cell(9,sumF,{horizontal:"right"}).numFmt=NUM;
+        cell(13,{formula:"I"+rr,result:jml},{horizontal:"right"}).numFmt=NUM;
+      } else {
+        var vol=parseFloat(r.vol)||0, hrg=parseFloat(r.hrg)||0;
+        cell(6,vol,{horizontal:"right"}).numFmt=NUM;
+        cell(7,r.sat||"",{horizontal:"left"});
+        cell(8,hrg,{horizontal:"right"}).numFmt=NUM;
+        cell(9,{formula:"F"+rr+"*H"+rr,result:jml},{horizontal:"right"}).numFmt=NUM;
+        cell(10,{formula:"F"+rr,result:vol},{horizontal:"right"}).numFmt=NUM;
+        cell(11,{formula:"G"+rr,result:r.sat||""},{horizontal:"left"});
+        cell(12,{formula:"H"+rr,result:hrg},{horizontal:"right"}).numFmt=NUM;
+        cell(13,{formula:"I"+rr,result:jml},{horizontal:"right"}).numFmt=NUM;
+        cell(14,r.cara||"Non Tunai",{horizontal:"center"});
+        cell(15,r.pen||"",{horizontal:"left"});
+      }
+    });
+
+    // ringkasan kanan atas
+    var rngN="N"+first+":N"+last, rngM="M"+first+":M"+last;
+    var lab={horizontal:"right",vertical:"middle"};
+    put("M4","Non Tunai :",F8,lab); put("M5","Tunai :",F8,lab); put("M6","Total :",F8B,lab);
+    var v4=ws.getCell("N4"), v5=ws.getCell("N5"), v6=ws.getCell("N6");
+    v4.value={formula:'SUMIF('+rngN+',"Non Tunai",'+rngM+')',result:calc.non};
+    v5.value={formula:'SUMIF('+rngN+',"Tunai",'+rngM+')',result:calc.tun};
+    v6.value={formula:"N4+N5",result:round2(calc.non+calc.tun)};
+    [v4,v5,v6].forEach(function(c){c.numFmt=NUM;c.font=F8;c.alignment={horizontal:"right"}});
+    v6.font=F8B; v6.border={top:thin};
+
+    var buf=await wb.xlsx.writeBuffer();
+    var blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    var a=document.createElement("a");
+    var nm=(npsn+"_"+$("#sekolah").value+"_BOSP_REGULER_"+$("#tahun").value).replace(/[^\w\-]+/g,"_");
+    a.href=URL.createObjectURL(blob); a.download=nm+".xlsx";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  }
+  $("#export").onclick=function(){ exportXlsx().catch(function(e){alert("Gagal membuat Excel: "+(e.message||e))}); };
+
+  load(); render();
+  if(!window.pdfjsLib) addLog("bad","Pustaka pembaca PDF belum termuat. Aplikasi perlu koneksi internet saat dibuka pertama kali.");
+})();
+</script>
+</body>
+</html>
